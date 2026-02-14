@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planer (Icons Update)</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --card-bg: #0f0f11;
+            --card-border: #1f1f22;
+            --primary: #6d28d9;
+            --text-white: #ffffff;
+            --text-gray: #9ca3af;
+            --red: #ef4444;
+            --yellow: #eab308;
+            --green: #22c55e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-white); padding: 15px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 480px; flex: 1; }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header-left h1 { font-size: 22px; font-weight: 800; }
+        .header-left p { color: var(--text-gray); font-size: 13px; margin-top: 2px; }
+        
+        .add-btn { background: var(--primary); color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
+
+        .habit-card { 
+            background: var(--card-bg); border: 1px solid var(--card-border); 
+            border-radius: 14px; padding: 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .completed { border-color: var(--green) !important; opacity: 0.6; }
+        .completed .habit-title-frame { border-color: var(--green) !important; color: var(--green) !important; background: rgba(34, 197, 94, 0.05); }
+        .completed .date-start-frame, .completed .footer-row { opacity: 0.25; filter: grayscale(1); }
+
+        .habit-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; }
+
+        .frame-item {
+            display: flex; align-items: center; gap: 6px; border-radius: 7px; 
+            font-size: 11px; font-weight: 600; height: 26px; padding: 0 9px; line-height: 1;
+        }
+
+        .habit-title-frame { border: 1px solid #333; color: #ffffff; background: rgba(255, 255, 255, 0.05); }
+        .date-start-frame { border: 1px solid var(--primary); color: var(--primary); background: rgba(109, 40, 217, 0.05); }
+        .deadline-frame { border: 1px solid var(--yellow); color: var(--yellow); background: rgba(234, 179, 8, 0.05); }
+        .remaining-frame { border: 1px solid var(--green); color: var(--green); background: rgba(34, 197, 94, 0.05); }
+
+        .footer-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
+
+        .action-buttons { display: flex; gap: 2px; }
+        .icon-btn { background: none; border: none; cursor: pointer; padding: 5px; border-radius: 8px; display: flex; align-items: center; transition: 0.2s; }
+        .icon-btn:hover { background: rgba(255,255,255,0.1); }
+        
+        .check-btn { color: var(--green); }
+        .cancel-btn { color: var(--text-gray); } /* Bajarilganni qaytarish uchun kulrang X */
+        .edit-btn { color: var(--yellow); }
+        .delete-btn { color: var(--red); }
+
+        .habit-content {
+            background: #131316; border: 1px solid #222; color: #b1b5bb;
+            border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.5; white-space: pre-wrap;
+        }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 100; }
+        .modal { background: #18181b; padding: 20px; border-radius: 18px; width: 90%; max-width: 380px; border: 1px solid #333; }
+        .modal input, .modal textarea { width: 100%; padding: 12px; background: #27272a; border: 1px solid #333; color: white; border-radius: 10px; margin-bottom: 12px; outline: none; }
+        .btn-save { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; width: 100%; cursor: pointer; font-weight: bold; }
+        .author-tag { text-align: center; padding: 25px 0; color: #222; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="header-left">
+                <h1>Qaydlar</h1>
+                <p id="current-date-text"></p>
+            </div>
+            <button class="add-btn" onclick="openModalForAdd()">+ Qo'shish</button>
+        </header>
+        <div id="habits-list"></div>
+    </div>
+
+    <footer class="author-tag">Chingizbek</footer>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h3 style="margin-bottom:15px; font-size: 18px;">Reja</h3>
+            <input type="text" id="habit-name" placeholder="Nomi">
+            <input type="date" id="habit-deadline">
+            <textarea id="habit-note" placeholder="Tafsilotlar" rows="3"></textarea>
+            <button class="btn-save" onclick="saveData()">Saqlash</button>
+            <button onclick="closeModal()" style="background:none; border:none; color:#777; width:100%; margin-top:10px; cursor:pointer; font-size: 12px;">Bekor qilish</button>
+        </div>
+    </div>
+
+    <script>
+        const oylar = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+        const bugun = new Date();
+        document.getElementById('current-date-text').innerText = `${bugun.getDate()}-${oylar[bugun.getMonth()]}.${bugun.getFullYear()}`;
+
+        let habits = JSON.parse(localStorage.getItem('my_habits_sorted_v1')) || [];
+        let editingIndex = null;
+
+        function getRemainingDays(deadlineStr) {
+            if (!deadlineStr) return null;
+            const today = new Date(); today.setHours(0,0,0,0);
+            const parts = deadlineStr.split('.');
+            const dDate = new Date(parts[2], parts[1]-1, parts[0]);
+            return Math.ceil((dDate - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function toggleComplete(id) {
+            const index = habits.findIndex(h => h.id === id);
+            habits[index].isCompleted = !habits[index].isCompleted;
+            saveAndRender();
+        }
+
+        function render() {
+            const list = document.getElementById('habits-list');
+            list.innerHTML = '';
+            const sortedHabits = [...habits].sort((a, b) => a.isCompleted - b.isCompleted);
+
+            sortedHabits.forEach((h) => {
+                const diff = getRemainingDays(h.deadline);
+                let remText = diff > 0 ? `${diff} kun qoldi` : (diff === 0 ? "Bugun" : "Vaqt o'tdi");
+                
+                const card = document.createElement('div');
+                card.className = `habit-card ${h.isCompleted ? 'completed' : ''}`;
+                
+                // Dinamik Check/X tugmasi
+                const actionIcon = h.isCompleted 
+                    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>` 
+                    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+                card.innerHTML = `
+                    <div class="habit-header">
+                        <div class="title-row">
+                            <div class="frame-item habit-title-frame"><span>${h.name}</span></div>
+                            <div class="frame-item date-start-frame">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                <span>${h.createdDate} dan</span>
+                            </div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="icon-btn ${h.isCompleted ? 'cancel-btn' : 'check-btn'}" onclick="toggleComplete(${h.id})">
+                                ${actionIcon}
+                            </button>
+                            <button class="icon-btn edit-btn" onclick="openModalForEdit(${h.id})">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                            </button>
+                            <button class="icon-btn delete-btn" onclick="removeHabit(${h.id})">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="habit-content">${h.note}</div>
+                    <div class="footer-row">
+                        ${h.deadline ? `<div class="frame-item deadline-frame"><span>${h.deadline} gacha</span></div>` : '<div></div>'}
+                        ${h.deadline ? `<div class="frame-item remaining-frame"><span>${remText}</span></div>` : ''}
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Qolgan funksiyalar (openModal, saveData va h.k.) o'zgarishsiz qoladi
+        function openModalForAdd() { editingIndex = null; document.getElementById('habit-name').value = ""; document.getElementById('habit-deadline').value = ""; document.getElementById('habit-note').value = ""; openModal(); }
+        function openModalForEdit(id) { 
+            const h = habits.find(x => x.id === id);
+            editingIndex = id; 
+            document.getElementById('habit-name').value = h.name; 
+            document.getElementById('habit-deadline').value = h.deadlineRaw || ""; 
+            document.getElementById('habit-note').value = h.note; 
+            openModal(); 
+        }
+        function openModal() { document.getElementById('modal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('modal').style.display = 'none'; }
+        
+        function saveData() {
+            const name = document.getElementById('habit-name').value.trim();
+            const note = document.getElementById('habit-note').value.trim();
+            const dIn = document.getElementById('habit-deadline').value;
+            if(!name || !note) return alert("To'ldiring!");
+            let fD = ""; if(dIn) { const d = new Date(dIn); fD = `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`; }
+            if (editingIndex === null) {
+                const n = new Date(); const cD = `${String(n.getDate()).padStart(2,'0')}.${String(n.getMonth()+1).padStart(2,'0')}.${n.getFullYear()}`;
+                habits.unshift({ id: Date.now(), name, note, deadline: fD, deadlineRaw: dIn, createdDate: cD, isCompleted: false });
+            } else {
+                const i = habits.findIndex(h => h.id === editingIndex);
+                habits[i] = {...habits[i], name, note, deadline: fD, deadlineRaw: dIn};
+            }
+            saveAndRender();
+            closeModal();
+        }
+
+        function removeHabit(id) { if(confirm("O'chirilsinmi?")) { habits = habits.filter(h => h.id !== id); saveAndRender(); } }
+        function saveAndRender() { localStorage.setItem('my_habits_sorted_v1', JSON.stringify(habits)); render(); }
+        render();
+    </script>
+</body>
+</html>
